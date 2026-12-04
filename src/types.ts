@@ -179,6 +179,9 @@ export interface FailedStep {
 // ID as the job.
 export interface CheckRun {
   id: number;
+  // For GitHub Actions jobs, the workflow and job name like GitHub shows them
+  // (“CI / Checks”) when the workflow name is available; otherwise just the
+  // check’s name.
   name: string;
   // queued, in_progress, completed, etc.
   status: string;

@@ -162,6 +162,30 @@ async function fetchFailedSteps(
   }
 }
 
+// Maps the ID of each workflow run on a commit to its workflow’s name, so a
+// job can be named like GitHub does: “CI / Checks”. This needs `actions: read`;
+// without it jobs are just named by their job name.
+async function fetchWorkflowNames(
+  repo: string,
+  sha: string,
+): Promise<Map<number, string>> {
+  const names = new Map<number, string>();
+  try {
+    for (let page = 1; ; page++) {
+      const response = (await ghApi(
+        `repos/${repo}/actions/runs?head_sha=${sha}&per_page=100&page=${page}`,
+      )) as { workflow_runs: { id: number; name?: string | null }[] };
+      for (const { id, name } of response.workflow_runs) {
+        if (name) names.set(id, name);
+      }
+      if (response.workflow_runs.length < 100) break;
+    }
+  } catch (error) {
+    if (!(error instanceof GhApiError)) throw error;
+  }
+  return names;
+}
+
 // Fetches the latest check runs on a commit, and for failed GitHub Actions
 // jobs, which steps failed. Check runs need `checks: read`, which the token
 // might not have; that is reported in the result rather than failing the whole
@@ -186,11 +210,17 @@ export async function fetchChecks(
     throw error;
   }
 
+  const workflowNames = await fetchWorkflowNames(repo, sha);
+
   const runs = await Promise.all(
     raw.map(async (run): Promise<CheckRun> => {
+      // An Actions job’s URL is .../actions/runs/<run id>/job/<job id>.
+      const runId = /\/actions\/runs\/(\d+)\//.exec(run.html_url ?? "")?.[1];
+      const workflow =
+        runId === undefined ? undefined : workflowNames.get(Number(runId));
       const result: CheckRun = {
         id: run.id,
-        name: run.name,
+        name: workflow === undefined ? run.name : `${workflow} / ${run.name}`,
         status: run.status,
         conclusion: run.conclusion,
         url: run.html_url ?? run.details_url,
