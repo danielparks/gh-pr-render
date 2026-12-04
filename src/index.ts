@@ -248,6 +248,7 @@ const program = new Command()
   )
   .option("--no-files", "omit the changed-files list")
   .option("--no-commits", "omit the commit list")
+  .option("--no-checks", "omit the status of the PR’s checks")
   .option("--timings", "print request timings to stderr", false)
   .option(
     "--comment-head-limit <n>",
@@ -285,6 +286,7 @@ const program = new Command()
         includeMinimized: boolean;
         files: boolean;
         commits: boolean;
+        checks: boolean;
         timings: boolean;
         commentHeadLimit: number;
         commentTailLimit: number;
@@ -298,6 +300,7 @@ const program = new Command()
       try {
         const data = await fetchPRData(createClient(), repo, prNumber, {
           timings: opts.timings,
+          checks: opts.checks,
           commentHeadLimit: opts.commentHeadLimit,
           commentTailLimit: opts.commentTailLimit,
         });
@@ -305,6 +308,7 @@ const program = new Command()
           includeMinimized: opts.includeMinimized,
           includeFiles: opts.files,
           includeCommits: opts.commits,
+          includeChecks: opts.checks,
           commentHeadLimit: opts.commentHeadLimit,
           commentTailLimit: opts.commentTailLimit,
           diffHunkLimit: opts.diffHunkLimit,

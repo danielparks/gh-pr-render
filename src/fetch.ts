@@ -4,7 +4,10 @@ import { graphql } from "@octokit/graphql";
 import type {
   ConversationData,
   ChangedFile,
+  CheckRun,
+  ChecksData,
   Commit,
+  FailedStep,
   IssueComment,
   PRData,
   PullRequest,
@@ -115,6 +118,96 @@ async function ghApiArray(endpoint: string): Promise<unknown[]> {
     page++;
   }
   return results;
+}
+
+interface RawCheckRun {
+  id: number;
+  name: string;
+  status: string;
+  conclusion: string | null;
+  html_url: string | null;
+  details_url: string | null;
+  app: { slug: string } | null;
+}
+
+interface RawJob {
+  steps?: { number: number; name: string; conclusion: string | null }[];
+}
+
+// Conclusions of check runs that have steps worth listing. Job steps that
+// didn’t get to run are “skipped”, so these are the ones that actually broke.
+// A step of a timed-out job is reported as cancelled.
+const FAILED_CONCLUSIONS = new Set(["failure", "timed_out"]);
+const FAILED_STEP_CONCLUSIONS = new Set(["failure", "timed_out", "cancelled"]);
+
+// Looks up which steps of a GitHub Actions job failed. This needs only
+// `actions: read`. Returns undefined if the job can’t be read, since the check
+// itself is still worth reporting without it.
+async function fetchFailedSteps(
+  repo: string,
+  jobId: number,
+): Promise<FailedStep[] | undefined> {
+  try {
+    const job = (await ghApi(`repos/${repo}/actions/jobs/${jobId}`)) as RawJob;
+    return (job.steps ?? [])
+      .filter(
+        (step) =>
+          step.conclusion !== null &&
+          FAILED_STEP_CONCLUSIONS.has(step.conclusion),
+      )
+      .map(({ number, name }) => ({ number, name }));
+  } catch (error) {
+    if (error instanceof GhApiError) return undefined;
+    throw error;
+  }
+}
+
+// Fetches the latest check runs on a commit, and for failed GitHub Actions
+// jobs, which steps failed. Check runs need `checks: read`, which the token
+// might not have; that is reported in the result rather than failing the whole
+// render.
+export async function fetchChecks(
+  repo: string,
+  sha: string,
+): Promise<ChecksData> {
+  const raw: RawCheckRun[] = [];
+  try {
+    for (let page = 1; ; page++) {
+      const response = (await ghApi(
+        `repos/${repo}/commits/${sha}/check-runs?per_page=100&page=${page}`,
+      )) as { check_runs: RawCheckRun[] };
+      raw.push(...response.check_runs);
+      if (response.check_runs.length < 100) break;
+    }
+  } catch (error) {
+    if (error instanceof GhApiError) {
+      return { unavailable: describeAccessError(error) ?? error.message };
+    }
+    throw error;
+  }
+
+  const runs = await Promise.all(
+    raw.map(async (run): Promise<CheckRun> => {
+      const result: CheckRun = {
+        id: run.id,
+        name: run.name,
+        status: run.status,
+        conclusion: run.conclusion,
+        url: run.html_url ?? run.details_url,
+      };
+      if (
+        run.app?.slug === "github-actions" &&
+        run.conclusion !== null &&
+        FAILED_CONCLUSIONS.has(run.conclusion)
+      ) {
+        // The ID of an Actions job’s check run is the ID of the job.
+        const failedSteps = await fetchFailedSteps(repo, run.id);
+        if (failedSteps !== undefined) result.failedSteps = failedSteps;
+      }
+      return result;
+    }),
+  );
+  return { runs };
 }
 
 const ISSUE_COMMENT_FIELDS = `
@@ -470,6 +563,8 @@ export interface FetchOptions {
   // smaller fetch than that just yields a shorter head/tail than requested.
   commentHeadLimit: number;
   commentTailLimit: number;
+  // Fetch the status of the PR’s checks. Defaults to true.
+  checks?: boolean;
 }
 
 function splitRepo(repo: string): [string, string] {
@@ -502,10 +597,18 @@ export async function fetchPRData(
 
   const base = `repos/${repo}`;
 
+  const pullPromise = timed(
+    () =>
+      ghApi(`${base}/pulls/${prNumber}`) as Promise<
+        Omit<PullRequest, "reactionGroups">
+      >,
+  );
+
   const [
     [{ comments: topComments, pullReactionGroups }, topCommentsMs],
     [reviewThreads, reviewThreadsMs],
     [restPull, pullMs],
+    checksResult,
     [files, filesMs],
     [commits, commitsMs],
     [reviews, reviewsMs],
@@ -530,11 +633,12 @@ export async function fetchPRData(
         options.commentTailLimit,
       ),
     ),
-    timed(
-      () =>
-        ghApi(`${base}/pulls/${prNumber}`) as Promise<
-          Omit<PullRequest, "reactionGroups">
-        >,
+    pullPromise,
+    // The checks are on the head commit, so this has to wait for the PR.
+    pullPromise.then(([pull]) =>
+      options.checks === false
+        ? undefined
+        : timed(() => fetchChecks(repo, pull.head.sha)),
     ),
     timed(
       () =>
@@ -548,6 +652,7 @@ export async function fetchPRData(
   ]);
 
   const pull: PullRequest = { ...restPull, reactionGroups: pullReactionGroups };
+  const [checks, checksMs] = checksResult ?? [undefined, 0];
 
   const totalMs = performance.now() - totalStart;
 
@@ -556,6 +661,7 @@ export async function fetchPRData(
       ["top-level comments (graphql)", topCommentsMs],
       ["review threads (graphql)", reviewThreadsMs],
       ["pr metadata (REST)", pullMs],
+      ["checks (REST)", checksMs],
       ["changed files (REST)", filesMs],
       ["commits (REST)", commitsMs],
       ["reviews (REST)", reviewsMs],
@@ -570,5 +676,13 @@ export async function fetchPRData(
     process.stderr.write(`timings:\n${lines}\n`);
   }
 
-  return { pull, files, commits, reviews, topComments, reviewThreads };
+  return {
+    pull,
+    files,
+    commits,
+    reviews,
+    topComments,
+    reviewThreads,
+    ...(checks && { checks }),
+  };
 }

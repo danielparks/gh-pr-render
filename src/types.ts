@@ -168,6 +168,33 @@ export interface ConversationData {
   pullRequest: PullRequestRef;
 }
 
+// A step of a GitHub Actions job that did not succeed.
+export interface FailedStep {
+  number: number;
+  name: string;
+}
+
+// One check run on the PR’s head commit, trimmed to what gets rendered (the
+// REST API object is huge). GitHub Actions jobs are check runs, with the same
+// ID as the job.
+export interface CheckRun {
+  id: number;
+  name: string;
+  // queued, in_progress, completed, etc.
+  status: string;
+  // Only set once `status` is completed: success, failure, cancelled, etc.
+  conclusion: string | null;
+  // Where to read the log (for GitHub Actions, the job page).
+  url: string | null;
+  // Steps that failed, for GitHub Actions jobs that failed. Not available for
+  // other apps’ checks, or without `actions: read` permission.
+  failedSteps?: FailedStep[];
+}
+
+// The PR’s checks, or why they couldn’t be fetched (e.g. the token lacks
+// `checks: read`) — which shouldn’t be mistaken for there being no checks.
+export type ChecksData = { runs: CheckRun[] } | { unavailable: string };
+
 export interface PRData {
   pull: PullRequest;
   files: ChangedFile[];
@@ -175,4 +202,7 @@ export interface PRData {
   topComments: TruncatedCommentList<IssueComment>;
   reviews: Review[];
   reviewThreads: ReviewThread[];
+  // Optional because older recorded fixtures predate it, and because it can be
+  // turned off.
+  checks?: ChecksData;
 }

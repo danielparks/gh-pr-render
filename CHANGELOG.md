@@ -2,6 +2,10 @@
 
 All notable changes to this project will be documented in this file.
 
+## Unreleased
+
+- Added a `## Checks` section listing the status of the PR’s checks on its head commit. Checks that aren’t passing get a link to the log, and failed GitHub Actions jobs list their failed steps by name; passing checks are just named. Needs `checks: read` (and `actions: read` for the failed steps), and reports it if they’re missing. Omit with `--no-checks`.
+
 ## Release 0.8.0 (2026-11-28)
 
 - Top-level comments and overall reviews are now one chronological list, as in the GitHub UI, and are truncated together: by default the first 20 and last 20 are shown, with an “N comments and reviews omitted” marker between. Previously reviews were always shown in full. Each reviewer’s latest approval or change request is kept even when it falls in the omitted part, so the PR’s status is never hidden.

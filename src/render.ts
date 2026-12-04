@@ -2,6 +2,8 @@ import { formatDistance } from "date-fns";
 import { DEFAULT_BODY_LINE_LIMIT, DEFAULT_DIFF_HUNK_LIMIT } from "./limits.js";
 import { trimDiffHunk } from "./hunk.js";
 import type {
+  CheckRun,
+  ChecksData,
   Commit,
   ConversationData,
   DiffSide,
@@ -532,6 +534,65 @@ export function renderCommits(commits: Commit[]): string[] {
   return lines;
 }
 
+// Conclusions that count as a check passing. Anything else that has completed
+// (failure, cancelled, timed_out, action_required, …) needs attention.
+const PASSING_CONCLUSIONS = new Set(["success", "neutral", "skipped"]);
+
+function byName(a: CheckRun, b: CheckRun): number {
+  return a.name < b.name ? -1 : a.name > b.name ? 1 : 0;
+}
+
+// Lists the status of the PR’s checks: each one that isn’t passing (with a log
+// link and, for failed GitHub Actions jobs, the failed steps), and just the
+// names of those that are.
+//
+// Returns string lines without newlines.
+export function renderChecks(checks: ChecksData, headSha: string): string[] {
+  const lines = ["", "## Checks", ""];
+  const head = `\`${headSha.slice(0, 7)}\``;
+  if ("unavailable" in checks) {
+    lines.push(
+      `Checks on ${head} could not be fetched: ${checks.unavailable}.`,
+    );
+    return lines;
+  }
+
+  const runs = [...checks.runs].sort(byName);
+  if (runs.length === 0) {
+    lines.push(`No checks on ${head}.`);
+    return lines;
+  }
+
+  const pending = runs.filter((run) => run.status !== "completed");
+  const completed = runs.filter((run) => run.status === "completed");
+  const passing = completed.filter(
+    (run) => run.conclusion !== null && PASSING_CONCLUSIONS.has(run.conclusion),
+  );
+  const problems = completed.filter((run) => !passing.includes(run));
+
+  const counts = [
+    problems.length > 0 && `${problems.length} not passing`,
+    pending.length > 0 && `${pending.length} pending`,
+    passing.length > 0 && `${passing.length} passing`,
+  ].filter(Boolean);
+  lines.push(`Checks on ${head}: ${counts.join(", ")}`, "");
+
+  for (const run of [...problems, ...pending]) {
+    const state = run.status === "completed" ? run.conclusion : run.status;
+    const link = run.url === null ? "" : ` ([log](${run.url}))`;
+    lines.push(`- \`${run.name}\`: **${state}**${link}`);
+    for (const step of run.failedSteps ?? []) {
+      lines.push(`  - failed step ${step.number}: \`${step.name}\``);
+    }
+  }
+  if (passing.length > 0) {
+    lines.push(
+      `- Passing: ${passing.map((run) => `\`${run.name}\``).join(", ")}`,
+    );
+  }
+  return lines;
+}
+
 // Renders all comments for a single review thread, with a brief PR context
 // header. Used by the `thread` subcommand so an LLM can zoom in on a thread
 // whose comments were truncated in the full PR output.
@@ -578,10 +639,12 @@ export interface RenderOptions {
   // Render resolved threads as a short summary instead of in full. Defaults to
   // true.
   collapseResolved?: boolean;
+  // Show the status of the PR’s checks, if they were fetched. Defaults to true.
+  includeChecks?: boolean;
 }
 
 export function renderPR(
-  { pull, files, commits, topComments, reviews, reviewThreads }: PRData,
+  { pull, files, commits, topComments, reviews, reviewThreads, checks }: PRData,
   {
     includeMinimized,
     includeFiles,
@@ -591,6 +654,7 @@ export function renderPR(
     diffHunkLimit = DEFAULT_DIFF_HUNK_LIMIT,
     bodyLineLimit = DEFAULT_BODY_LINE_LIMIT,
     collapseResolved = true,
+    includeChecks = true,
   }: RenderOptions,
 ): string {
   const out: string[] = [];
@@ -643,6 +707,10 @@ export function renderPR(
         `- \`${file.filename}\` (${file.status}) +${file.additions} / -${file.deletions}`,
       );
     }
+  }
+
+  if (includeChecks && checks) {
+    out.push(...renderChecks(checks, pull.head.sha));
   }
 
   // Timeline
