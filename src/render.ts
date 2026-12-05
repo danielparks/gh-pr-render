@@ -534,9 +534,10 @@ export function renderCommits(commits: Commit[]): string[] {
   return lines;
 }
 
-// Conclusions that count as a check passing. Anything else that has completed
-// (failure, cancelled, timed_out, action_required, …) needs attention.
-const PASSING_CONCLUSIONS = new Set(["success", "neutral", "skipped"]);
+// Conclusions that count as a check passing. Skipped checks didn’t run, so they
+// are reported separately. Anything else that has completed (failure,
+// cancelled, timed_out, action_required, …) needs attention.
+const PASSING_CONCLUSIONS = new Set(["success", "neutral"]);
 
 function byName(a: CheckRun, b: CheckRun): number {
   return a.name < b.name ? -1 : a.name > b.name ? 1 : 0;
@@ -568,12 +569,16 @@ export function renderChecks(checks: ChecksData, headSha: string): string[] {
   const passing = completed.filter(
     (run) => run.conclusion !== null && PASSING_CONCLUSIONS.has(run.conclusion),
   );
-  const problems = completed.filter((run) => !passing.includes(run));
+  const skipped = completed.filter((run) => run.conclusion === "skipped");
+  const problems = completed.filter(
+    (run) => !passing.includes(run) && !skipped.includes(run),
+  );
 
   const counts = [
     problems.length > 0 && `${problems.length} not passing`,
     pending.length > 0 && `${pending.length} pending`,
     passing.length > 0 && `${passing.length} passing`,
+    skipped.length > 0 && `${skipped.length} skipped`,
   ].filter(Boolean);
   lines.push(`Checks on ${head}: ${counts.join(", ")}`, "");
 
@@ -588,6 +593,11 @@ export function renderChecks(checks: ChecksData, headSha: string): string[] {
   if (passing.length > 0) {
     lines.push(
       `- Passing: ${passing.map((run) => `\`${run.name}\``).join(", ")}`,
+    );
+  }
+  if (skipped.length > 0) {
+    lines.push(
+      `- Skipped: ${skipped.map((run) => `\`${run.name}\``).join(", ")}`,
     );
   }
   return lines;

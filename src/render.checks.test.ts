@@ -36,13 +36,14 @@ describe("renderChecks", () => {
         "",
         "## Checks",
         "",
-        "Checks on `abcdef1`: 2 not passing, 1 pending, 2 passing",
+        "Checks on `abcdef1`: 2 not passing, 1 pending, 1 passing, 1 skipped",
         "",
         "- `e2e`: **cancelled** ([log](https://github.com/owner/repo/actions/runs/1/job/e2e))",
         "- `test`: **failure** ([log](https://github.com/owner/repo/actions/runs/1/job/test))",
         "  - failed step 4: `Run tests`",
         "- `deploy`: **in_progress** ([log](https://github.com/owner/repo/actions/runs/1/job/deploy))",
-        "- Passing: `build`, `lint`",
+        "- Passing: `lint`",
+        "- Skipped: `build`",
       ].join("\n"),
     );
   });
