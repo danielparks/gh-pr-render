@@ -187,6 +187,10 @@ export interface CheckRun {
   status: string;
   // Only set once `status` is completed: success, failure, cancelled, etc.
   conclusion: string | null;
+  // Set if this is a job of the GitHub Actions workflow run that gh-pr-render
+  // itself is running in (per `GITHUB_RUN_ID`), which is usually still in
+  // progress and so would otherwise look like something the PR is waiting on.
+  thisRun?: true;
   // Where to read the log (for GitHub Actions, the job page).
   url: string | null;
   // Steps that failed, for GitHub Actions jobs that failed. Not available for

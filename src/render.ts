@@ -539,6 +539,11 @@ export function renderCommits(commits: Commit[]): string[] {
 // cancelled, timed_out, action_required, …) needs attention.
 const PASSING_CONCLUSIONS = new Set(["success", "neutral"]);
 
+// Names a check, flagging jobs of the workflow run we’re running in.
+function checkLabel(run: CheckRun): string {
+  return `\`${run.name}\`${run.thisRun ? " (this workflow run)" : ""}`;
+}
+
 function byName(a: CheckRun, b: CheckRun): number {
   return a.name < b.name ? -1 : a.name > b.name ? 1 : 0;
 }
@@ -585,20 +590,16 @@ export function renderChecks(checks: ChecksData, headSha: string): string[] {
   for (const run of [...problems, ...pending]) {
     const state = run.status === "completed" ? run.conclusion : run.status;
     const link = run.url === null ? "" : ` ([log](${run.url}))`;
-    lines.push(`- \`${run.name}\`: **${state}**${link}`);
+    lines.push(`- ${checkLabel(run)}: **${state}**${link}`);
     for (const step of run.failedSteps ?? []) {
       lines.push(`  - failed step ${step.number}: \`${step.name}\``);
     }
   }
   if (passing.length > 0) {
-    lines.push(
-      `- Passing: ${passing.map((run) => `\`${run.name}\``).join(", ")}`,
-    );
+    lines.push(`- Passing: ${passing.map(checkLabel).join(", ")}`);
   }
   if (skipped.length > 0) {
-    lines.push(
-      `- Skipped: ${skipped.map((run) => `\`${run.name}\``).join(", ")}`,
-    );
+    lines.push(`- Skipped: ${skipped.map(checkLabel).join(", ")}`);
   }
   return lines;
 }

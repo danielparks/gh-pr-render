@@ -48,6 +48,30 @@ describe("renderChecks", () => {
     );
   });
 
+  it("marks jobs of the current workflow run", () => {
+    const out = renderChecks(
+      {
+        runs: [
+          run({
+            name: "Claude / Review",
+            status: "in_progress",
+            conclusion: null,
+            thisRun: true,
+          }),
+          run({ name: "Claude / Lint", thisRun: true }),
+          run({ name: "CI / test" }),
+        ],
+      },
+      "abc1234",
+    ).join("\n");
+    expect(out).toContain(
+      "- `Claude / Review` (this workflow run): **in_progress**",
+    );
+    expect(out).toContain(
+      "- Passing: `CI / test`, `Claude / Lint` (this workflow run)",
+    );
+  });
+
   it("omits the link when there is no URL", () => {
     const out = renderChecks(
       { runs: [run({ name: "x", conclusion: "failure", url: null })] },

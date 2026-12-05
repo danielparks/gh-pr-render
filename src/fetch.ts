@@ -219,6 +219,8 @@ export async function fetchChecks(
       const workflow =
         runId === undefined ? undefined : workflowNames.get(Number(runId));
       const result: CheckRun = {
+        ...(runId !== undefined &&
+          runId === process.env["GITHUB_RUN_ID"] && { thisRun: true as const }),
         id: run.id,
         name: workflow === undefined ? run.name : `${workflow} / ${run.name}`,
         status: run.status,
