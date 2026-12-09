@@ -38,7 +38,7 @@ repos:
       - id: update-readme
         name: update-readme
         language: system
-        entry: npm run update-readme
+        entry: pnpm update-readme
         pass_filenames: false
         types: [file]
         stages: [pre-commit, pre-merge-commit]
@@ -46,17 +46,17 @@ repos:
       - id: format
         name: format
         language: system
-        entry: npm run format
+        entry: pnpm format
         types: [file]
         stages: [pre-commit, pre-merge-commit]
         require_serial: true
       - id: lint
         name: lint
         language: system
-        entry: npm run lint
+        entry: pnpm lint
         files: \.([mc]?[tj]sx?|md)$
         exclude: "^snapshots/"
-        # `npm run lint` already lints the whole repo, and rumdl rejects the
+        # `pnpm lint` already lints the whole repo, and rumdl rejects the
         # `.ts` filenames pre-commit would otherwise append.
         pass_filenames: false
         stages: [pre-commit, pre-merge-commit]
@@ -64,7 +64,7 @@ repos:
       - id: check
         name: check
         language: system
-        entry: npm run check
+        entry: pnpm check
         pass_filenames: false
         types: [file]
         stages: [pre-commit, pre-merge-commit]
@@ -72,7 +72,7 @@ repos:
       - id: test
         name: test
         language: system
-        entry: npm run test
+        entry: pnpm test
         pass_filenames: false
         types: [file]
         stages: [pre-commit, pre-merge-commit]

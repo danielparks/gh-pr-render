@@ -68,7 +68,7 @@ awk-in-place package.json '
   }
   { print }'
 
-npm install
+pnpm install --frozen-lockfile
 echo
 
 if grep '^## ' CHANGELOG.md | head -1 | grep '^## Release ' >/dev/null ; then

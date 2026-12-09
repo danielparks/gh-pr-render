@@ -9,9 +9,9 @@ Two strict flags are active beyond the defaults:
 - `noUncheckedIndexedAccess` — array indexing returns `T | undefined`, not `T`
 - `exactOptionalPropertyTypes` — optional properties cannot be explicitly set to `undefined`
 
-These require specific patterns and are easy to violate accidentally. Run `npm run check` to verify.
+These require specific patterns and are easy to violate accidentally. Run `pnpm check` to verify.
 
-`npm run check` uses `tsconfig.check.json`, not `tsconfig.json` directly — the build config's `rootDir: "src"` can't include `scripts/` or emit `.test.ts` files into `dist`, so the check-only config widens `rootDir` to the repo root, includes every `**/*.ts` file (also picking up root-level config files like `vitest.config.ts`), and sets `noEmit`. Without this, `scripts/*.ts`, `src/**/*.test.ts`, and config-file type errors (e.g. a helper call missing a newly required option) go unnoticed until something breaks at runtime. The build config (`tsconfig.json`) excludes those same root-level `.ts`/`.mts` files so they don't get compiled into `dist`.
+`pnpm check` uses `tsconfig.check.json`, not `tsconfig.json` directly — the build config's `rootDir: "src"` can't include `scripts/` or emit `.test.ts` files into `dist`, so the check-only config widens `rootDir` to the repo root, includes every `**/*.ts` file (also picking up root-level config files like `vitest.config.ts`), and sets `noEmit`. Without this, `scripts/*.ts`, `src/**/*.test.ts`, and config-file type errors (e.g. a helper call missing a newly required option) go unnoticed until something breaks at runtime. The build config (`tsconfig.json`) excludes those same root-level `.ts`/`.mts` files so they don't get compiled into `dist`.
 
 ## Data fetching
 
@@ -72,7 +72,7 @@ A PR with no commits is unusual enough to call out rather than silently omit.
 
 Snapshot tests run against recorded fixtures in `fixtures/{owner}/{repo}/{prNumber}.json`. Expected output is stored as rendered markdown files in `snapshots/{owner}-{repo}-{prNumber}[.variant].md` (via `toMatchFileSnapshot`) rather than in a single `.snap` file, so a PR's rendered output can be viewed directly on GitHub.
 
-- **Run tests**: `npm test`
+- **Run tests**: `pnpm test`
 - **Recreate fixtures, snapshots, and README**: `scripts/update-tests.sh`
 
 `src/render.test.ts` was split by concern once it passed 1000 lines: `render.helpers.test.ts` (small formatting helpers), `render.snapshot.test.ts` (the fixture-driven snapshot tests above), `render.top-comments.test.ts`, `render.conversation.test.ts` (merged comment/review truncation and the `conversation` subcommand), and `render.thread-comments.test.ts`. Put new render tests in whichever of these they match, rather than growing one file again.
@@ -85,10 +85,10 @@ Adding a new rendering scenario, e.g. a new comment type or a label, means addin
 scripts/update-tests.sh
 ```
 
-Requires `gh` auth with write access to that repo (`gh auth login`). The conversation scenario (approvals and change requests) also needs a second GitHub account, `danielparks-test-1`, because GitHub rejects those reviews from a PR's author: log in as it too with `gh auth login` (`gh auth token --user` finds the token), or set `GH_REVIEWER_TOKEN`. Without it that scenario is skipped, with a note. The checks scenario commits a GitHub Actions workflow to the repo's `main`, which GitHub only accepts over HTTPS if the token has the `workflow` scope (`gh auth refresh -s workflow`; a fine-grained PAT needs the Workflows permission), and always accepts over SSH; setup then waits for the workflow's runs on the PR to finish (reopening the PR to start them if it predates the workflow). If `npm run setup` fails cloning with `Permission denied (publickey)`, `gh` is set to clone over SSH but no SSH key is configured — fix with `gh config set -h github.com git_protocol https`.
+Requires `gh` auth with write access to that repo (`gh auth login`). The conversation scenario (approvals and change requests) also needs a second GitHub account, `danielparks-test-1`, because GitHub rejects those reviews from a PR's author: log in as it too with `gh auth login` (`gh auth token --user` finds the token), or set `GH_REVIEWER_TOKEN`. Without it that scenario is skipped, with a note. The checks scenario commits a GitHub Actions workflow to the repo's `main`, which GitHub only accepts over HTTPS if the token has the `workflow` scope (`gh auth refresh -s workflow`; a fine-grained PAT needs the Workflows permission), and always accepts over SSH; setup then waits for the workflow's runs on the PR to finish (reopening the PR to start them if it predates the workflow). If `pnpm setup` fails cloning with `Permission denied (publickey)`, `gh` is set to clone over SSH but no SSH key is configured — fix with `gh config set -h github.com git_protocol https`.
 
 ## Committing
 
 Make commits for logical changes, creating a new branch if on `main`.
 
-Run `npm install` to deal with environment differences before committing.
+Run `pnpm install` to deal with environment differences before committing.

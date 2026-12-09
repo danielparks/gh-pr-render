@@ -56,8 +56,8 @@ if grep '^## ' CHANGELOG.md | head -1 | grep -v '^## Release ' >/dev/null ; then
   exit 1
 fi
 
-npm install
-npm run build
+pnpm install --frozen-lockfile
+pnpm build
 
 # Fix relative links in README, if present
 url_prefix="${repo}/blob/v${version}/"
@@ -94,8 +94,8 @@ fi
 
 ${EDITOR:-vim} "$changelog"
 
-npm login
-npm publish
+pnpm login
+pnpm publish
 
 git restore README.md
 

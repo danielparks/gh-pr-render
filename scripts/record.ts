@@ -26,7 +26,7 @@ if (args.length === 2) {
   repo = detectRepo();
   prNumber = parseInt(args[0]!, 10);
 } else {
-  console.error("Usage: npm run record [owner/repo] <pr-number>");
+  console.error("Usage: pnpm record [owner/repo] <pr-number>");
   process.exit(1);
 }
 

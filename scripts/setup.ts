@@ -53,7 +53,7 @@
  * auth refresh -s workflow`; a fine-grained PAT needs the Workflows
  * permission). Over SSH there is nothing to configure.
  *
- * Usage: npm run setup -- --owner <owner> [--reviewer <login>]
+ * Usage: pnpm setup -- --owner <owner> [--reviewer <login>]
  */
 
 import { execFileSync } from "child_process";
@@ -67,7 +67,7 @@ import { graphql } from "@octokit/graphql";
 const ownerIdx = process.argv.indexOf("--owner");
 const owner: string =
   (ownerIdx !== -1 && process.argv[ownerIdx + 1]) ||
-  die("Usage: npm run setup -- --owner <owner>");
+  die("Usage: pnpm setup -- --owner <owner>");
 
 const reviewerIdx = process.argv.indexOf("--reviewer");
 const reviewer: string =
@@ -882,7 +882,7 @@ async function createScenarioPR(dir: string, title: string): Promise<number> {
   log("  Minimized root of divide thread.");
 
   log(`\nPR #${n}: https://github.com/${FULL}/pull/${n}`);
-  log(`Record: npm run record ${FULL} ${n}`);
+  log(`Record: pnpm record ${FULL} ${n}`);
   return n;
 }
 
@@ -933,7 +933,7 @@ function createDraftPR(dir: string, title: string): number {
   log(
     `  Created draft PR #${pr.number}: https://github.com/${FULL}/pull/${pr.number}`,
   );
-  log(`  Record: npm run record ${FULL} ${pr.number}`);
+  log(`  Record: pnpm record ${FULL} ${pr.number}`);
   return pr.number;
 }
 

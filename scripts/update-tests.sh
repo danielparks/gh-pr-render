@@ -6,10 +6,10 @@
 
 set -e
 
-npm install
-npm run setup -- --owner danielparks-test
-npm run record danielparks-test/gh-pr-render-fixtures 1
-npm run record danielparks-test/gh-pr-render-fixtures 2
-npm run record danielparks/htmlize 66
-npm run update-readme
-npx vitest run --update
+pnpm install --frozen-lockfile
+pnpm setup -- --owner danielparks-test
+pnpm record danielparks-test/gh-pr-render-fixtures 1
+pnpm record danielparks-test/gh-pr-render-fixtures 2
+pnpm record danielparks/htmlize 66
+pnpm update-readme
+pnpm exec vitest run --update
