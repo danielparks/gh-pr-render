@@ -134,15 +134,17 @@ interface RawJob {
   steps?: { number: number; name: string; conclusion: string | null }[];
 }
 
-// Conclusions of check runs that have steps worth listing. Job steps that
-// didn’t get to run are “skipped”, so these are the ones that actually broke.
-// A step of a timed-out job is reported as cancelled.
+// Conclusions of check runs that have steps worth listing. A step of a
+// timed-out job is reported as cancelled.
 const FAILED_CONCLUSIONS = new Set(["failure", "timed_out"]);
 const FAILED_STEP_CONCLUSIONS = new Set(["failure", "timed_out", "cancelled"]);
 
-// Looks up which steps of a GitHub Actions job failed. This needs only
-// `actions: read`. Returns undefined if the job can’t be read, since the check
-// itself is still worth reporting without it.
+/**
+ * Look up which steps of a GitHub Actions job failed.
+ *
+ * This needs only `actions: read`. Returns undefined if the job can’t be read,
+ * since the check itself is still worth reporting without it.
+ */
 async function fetchFailedSteps(
   repo: string,
   jobId: number,
@@ -162,9 +164,13 @@ async function fetchFailedSteps(
   }
 }
 
-// Maps the ID of each workflow run on a commit to its workflow’s name, so a
-// job can be named like GitHub does: “CI / Checks”. This needs `actions: read`;
-// without it jobs are just named by their job name.
+/**
+ * Get the names of workflows run on a specific sha .
+ *
+ * Maps the ID of each workflow run on a commit to its workflow’s name, so a job
+ * can be named like GitHub does: “CI / Checks”. This needs `actions: read`;
+ * without it jobs are just named by their job name.
+ */
 async function fetchWorkflowNames(
   repo: string,
   sha: string,
@@ -186,10 +192,12 @@ async function fetchWorkflowNames(
   return names;
 }
 
-// Fetches the latest check runs on a commit, and for failed GitHub Actions
-// jobs, which steps failed. Check runs need `checks: read`, which the token
-// might not have; that is reported in the result rather than failing the whole
-// render.
+/**
+ * Fetch latest check runs and any failed steps for a sha.
+ *
+ * Check runs need `checks: read`, which the token might not have; that is
+ * reported in the result rather than failing the whole render.
+ */
 export async function fetchChecks(
   repo: string,
   sha: string,

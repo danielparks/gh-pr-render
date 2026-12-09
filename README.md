@@ -22,7 +22,7 @@ Options:
 - `--include-minimized` — include minimized comments, marked with their reason. Off by default: minimized comments are usually outdated or off-topic noise.
 - `--no-files` — omit the `## Changed Files` list.
 - `--no-commits` — omit the `## Commits` list.
-- `--no-checks` — omit the `## Checks` section. By default it lists any checks that aren’t passing, with a link to the log and, for failed GitHub Actions jobs, the names of the failed steps; passing and skipped checks are just named, separately. Needs `checks: read` (and `actions: read` for the failed steps and workflow names); if the token lacks it the section says the checks couldn’t be fetched.
+- `--no-checks` — omit the `## Checks` section.
 - `--comment-head-limit <n>` — comments and reviews to show at the start of a long conversation, or comments to show at the start of an inline thread (default: 20).
 - `--comment-tail-limit <n>` — likewise for the end (default: 20).
 - `--diff-hunk-limit <n>` — maximum lines of diff to show above each inline comment; the commented lines are never cut (default: 10, 0 for no limit). Also accepted by `thread`.
