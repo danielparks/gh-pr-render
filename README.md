@@ -61,6 +61,25 @@ gh-pr-render conversation [repo-or-pr] [pr]
 
 Fetch and display every top-level comment and overall review on a PR, in order and with bodies in full. This is what to run when `gh-pr-render` output says “N comments and reviews omitted” or cuts a body short. Takes the same PR arguments as `gh-pr-render`, and `--include-minimized`.
 
+## Using in GitHub Actions
+
+`gh-pr-render` only reads from GitHub. Give the job these permissions, and set `GH_TOKEN` (or `GITHUB_TOKEN`) so it can authenticate:
+
+```yaml
+permissions:
+  pull-requests: read # PR, files, commits, reviews, comments, threads
+  actions: read # workflow names and failed steps in ## Checks
+  checks: read # check runs in ## Checks
+
+steps:
+  - run: npx gh-pr-render@<version> "$GITHUB_REPOSITORY" "$PR_NUMBER"
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PR_NUMBER: ${{ github.event.pull_request.number }}
+```
+
+Only `pull-requests: read` is required. Without `checks` and `actions`, `## Checks` says the checks could not be fetched, or leaves out workflow names and failed steps. Use `--no-checks` to omit the section entirely. `contents` and `issues` aren’t needed.
+
 ## Example output
 
 Long comment bodies are cut short here (`--body-line-limit 5`) to keep the example brief.
