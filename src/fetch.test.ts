@@ -1,5 +1,6 @@
 import { graphql } from "@octokit/graphql";
 import { describe, expect, it } from "vitest";
+
 import {
   GhApiError,
   describeAccessError,

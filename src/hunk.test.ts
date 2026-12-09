@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+
 import { trimDiffHunk } from "./hunk.js";
 
 const noCap = { limit: 0, start: null } as const;

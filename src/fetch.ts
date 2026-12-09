@@ -1,6 +1,13 @@
 import { execFile, execFileSync } from "child_process";
 import { promisify } from "util";
+
 import { graphql } from "@octokit/graphql";
+
+import {
+  DEFAULT_COMMENT_HEAD_LIMIT,
+  DEFAULT_COMMENT_TAIL_LIMIT,
+  MAX_PAGE_SIZE,
+} from "./limits.js";
 import type {
   ConversationData,
   ChangedFile,
@@ -19,11 +26,6 @@ import type {
   ThreadComment,
   TruncatedCommentList,
 } from "./types.js";
-import {
-  DEFAULT_COMMENT_HEAD_LIMIT,
-  DEFAULT_COMMENT_TAIL_LIMIT,
-  MAX_PAGE_SIZE,
-} from "./limits.js";
 
 const execFileAsync = promisify(execFile);
 

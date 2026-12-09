@@ -1,12 +1,13 @@
 import { describe, expect, it } from "vitest";
+
 import {
   blockquote,
   formatState,
   formatReactions,
   renderCommits,
 } from "./render.js";
-import type { Commit, ReactionGroup } from "./types.js";
 import { basePull } from "./test-helpers.js";
+import type { Commit, ReactionGroup } from "./types.js";
 
 describe("formatReactions", () => {
   it("returns [] for no groups", () => {

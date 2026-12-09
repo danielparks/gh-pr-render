@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
+
 import { renderConversation, renderPR } from "./render.js";
-import type { IssueComment, Review } from "./types.js";
 import { basePRData } from "./test-helpers.js";
+import type { IssueComment, Review } from "./types.js";
 
 const renderOptions = {
   includeMinimized: false,

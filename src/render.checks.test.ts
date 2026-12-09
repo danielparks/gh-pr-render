@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+
 import { renderChecks, renderPR } from "./render.js";
 import { basePRData } from "./test-helpers.js";
 import type { CheckRun } from "./types.js";

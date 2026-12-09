@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
+
 import { renderPR, renderSingleThread } from "./render.js";
-import type { ReviewThread, ThreadComment } from "./types.js";
 import { basePRData } from "./test-helpers.js";
+import type { ReviewThread, ThreadComment } from "./types.js";
 
 const renderOptions = {
   includeMinimized: false,

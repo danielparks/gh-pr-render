@@ -1,6 +1,9 @@
 #!/usr/bin/env node
 import { spawnSync } from "child_process";
+
 import { Command, InvalidArgumentError } from "commander";
+
+import metadata from "../package.json" with { type: "json" };
 import {
   createClient,
   describeAccessError,
@@ -9,19 +12,18 @@ import {
   fetchSingleThread,
 } from "./fetch.js";
 import {
-  renderConversation,
-  renderPR,
-  renderSingleThread,
-  type RenderOptions,
-} from "./render.js";
-import {
   DEFAULT_BODY_LINE_LIMIT,
   DEFAULT_COMMENT_HEAD_LIMIT,
   DEFAULT_COMMENT_TAIL_LIMIT,
   DEFAULT_DIFF_HUNK_LIMIT,
   MAX_PAGE_SIZE,
 } from "./limits.js";
-import metadata from "../package.json" with { type: "json" };
+import {
+  renderConversation,
+  renderPR,
+  renderSingleThread,
+  type RenderOptions,
+} from "./render.js";
 
 function fail(message: string): never {
   if (process.env.GITHUB_ACTIONS === "true") {

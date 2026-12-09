@@ -1,7 +1,9 @@
 import { readFileSync } from "fs";
 import { join } from "path";
 import { fileURLToPath } from "url";
+
 import { describe, expect, it } from "vitest";
+
 import { renderPR } from "./render.js";
 import type { PRData } from "./types.js";
 

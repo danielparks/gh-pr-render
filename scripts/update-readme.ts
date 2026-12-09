@@ -1,11 +1,12 @@
 import { readFileSync, writeFileSync } from "fs";
 import { dirname, join } from "path";
 import { fileURLToPath } from "url";
-import { renderPR } from "../src/render.js";
+
 import {
   DEFAULT_COMMENT_HEAD_LIMIT,
   DEFAULT_COMMENT_TAIL_LIMIT,
 } from "../src/limits.js";
+import { renderPR } from "../src/render.js";
 import type { PRData } from "../src/types.js";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");

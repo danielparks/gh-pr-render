@@ -1,6 +1,7 @@
 import { formatDistance } from "date-fns";
-import { DEFAULT_BODY_LINE_LIMIT, DEFAULT_DIFF_HUNK_LIMIT } from "./limits.js";
+
 import { trimDiffHunk } from "./hunk.js";
+import { DEFAULT_BODY_LINE_LIMIT, DEFAULT_DIFF_HUNK_LIMIT } from "./limits.js";
 import type {
   CheckRun,
   ChecksData,
