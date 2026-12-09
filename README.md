@@ -67,9 +67,9 @@ Fetch and display every top-level comment and overall review on a PR, in order a
 
 ```yaml
 permissions:
-  pull-requests: read # PR, files, commits, reviews, comments, threads
-  actions: read # workflow names and failed steps in ## Checks
-  checks: read # check runs in ## Checks
+  pull-requests: read # gh-pr-render: basic PR discussion and data
+  actions: read # gh-pr-render: get workflow names and failed steps
+  checks: read # gh-pr-render: PR check runs
 
 steps:
   - run: npx gh-pr-render@<version> "$GITHUB_REPOSITORY" "$PR_NUMBER"
