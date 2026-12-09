@@ -570,8 +570,8 @@ function addHunkScenarioThreads(prNumber: number): void {
         }),
       });
       log(`  Added hunk scenario: ${scenario.body}`);
-    } catch (err) {
-      if (!scenario.optional) throw err;
+    } catch (error) {
+      if (!scenario.optional) throw error;
       log(
         `  Note: hunk scenario skipped (GitHub rejected it): ${scenario.body}`,
       );
@@ -1101,8 +1101,8 @@ try {
       log(
         `  Requested review from team "${teamSlug}" on draft PR #${draftPrNumber}.`,
       );
-    } catch (err) {
-      log(`  Note: team review request failed: ${err}`);
+    } catch (error) {
+      log(`  Note: team review request failed: ${String(error)}`);
     }
   }
 

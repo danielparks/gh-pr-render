@@ -132,10 +132,8 @@ function detectJjBookmarks(): string[] {
   return [...new Set(stdout.split("\n").filter(Boolean))];
 }
 
-// prRef can be a branch name or a PR name
-function detectRepoAndPr(
-  prRef: string | undefined = undefined,
-): [string, number] {
+// prRef can be a branch name, a PR number, or nothing to use local bookmarks
+function detectRepoAndPr(prRef?: string): [string, number] {
   let prSuffix: string[] = [];
   if (prRef) {
     prSuffix = [prRef];

@@ -1,12 +1,14 @@
 import { defineConfig } from "oxlint";
 
 export default defineConfig({
-  plugins: ["typescript"],
   categories: {
     correctness: "error",
   },
   env: {
     builtin: true,
+  },
+  options: {
+    typeAware: true,
   },
   rules: {
     "typescript/no-unused-vars": [
