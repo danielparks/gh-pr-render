@@ -49,8 +49,9 @@
  * with `gh auth token --user`) or set GH_REVIEWER_TOKEN. Without it, that
  * scenario is skipped.
  *
- * Committing the workflow needs a token with the `workflow` scope (`gh auth
- * refresh -s workflow`).
+ * Pushing the workflow over HTTPS needs a token with the `workflow` scope (`gh
+ * auth refresh -s workflow`; a fine-grained PAT needs the Workflows
+ * permission). Over SSH there is nothing to configure.
  *
  * Usage: npm run setup -- --owner <owner> [--reviewer <login>]
  */
