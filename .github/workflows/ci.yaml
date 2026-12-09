@@ -14,6 +14,9 @@ concurrency:
 # These would more naturally be separate jobs, but GitHub actions “bills” each
 # job separately and rounds up to the next minute, so four 10 second jobs “cost”
 # my account 4 action minutes.
+#
+# The checks run on the Node version in `.node-version`. `test-min-node` is its
+# own job because it needs a different runtime.
 jobs:
   checks:
     name: Checks
@@ -55,3 +58,21 @@ jobs:
           pnpm update-readme
           git diff --exit-code README.md
         if: ${{ !cancelled() }}
+
+  test-min-node:
+    name: Tests (oldest supported Node)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # 20.19.0 is the oldest Node that the dev tools (e.g. oxlint) support.
+      - uses: pnpm/setup@fa36a5ef7dcdefc3a7cb25655c122e00cf6e636e # v3.1.2
+        with:
+          runtime: node@20.19.0
+          cache: true
+          require-lockfile: true
+
+      - run: pnpm test
