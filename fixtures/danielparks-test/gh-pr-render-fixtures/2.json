@@ -145,7 +145,7 @@
         "has_downloads": false,
         "has_discussions": false,
         "has_pull_requests": true,
-        "pushed_at": "2026-07-21T03:29:26Z",
+        "pushed_at": "2026-12-09T09:03:19Z",
         "created_at": "2026-05-12T04:18:07Z",
         "updated_at": "2026-05-12T04:18:16Z",
         "allow_forking": true,
@@ -274,7 +274,7 @@
         "has_downloads": false,
         "has_discussions": false,
         "has_pull_requests": true,
-        "pushed_at": "2026-07-21T03:29:26Z",
+        "pushed_at": "2026-12-09T09:03:19Z",
         "created_at": "2026-05-12T04:18:07Z",
         "updated_at": "2026-05-12T04:18:16Z",
         "allow_forking": true,
@@ -512,5 +512,8 @@
     "nodes": [],
     "tailNodes": []
   },
-  "reviewThreads": []
+  "reviewThreads": [],
+  "checks": {
+    "runs": []
+  }
 }

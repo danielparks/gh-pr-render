@@ -195,6 +195,10 @@
 - `.github/workflows/pr-checks.yaml` (modified) +5 / -5
 - `.github/workflows/release.yaml` (modified) +1 / -1
 
+## Checks
+
+No checks on `fec64e5`.
+
 ## Discussion
 
 ### 4 comments omitted — run `gh-pr-render conversation https://github.com/danielparks/htmlize/pull/66` to see all

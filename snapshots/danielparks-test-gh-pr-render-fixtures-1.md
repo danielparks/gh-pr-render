@@ -23,6 +23,17 @@
 
 - `calculator.py` (modified) +12 / -4
 
+## Checks
+
+Checks on `159bc54`: 1 not passing, 1 passing, 1 skipped
+
+- `CI / Tests`: **failure** ([log](https://github.com/danielparks-test/gh-pr-render-fixtures/actions/runs/48266855525/job/148174374324))
+  - failed step 3: `Run unit tests`
+- Passing:
+  - `CI / Lint`
+- Skipped:
+  - `CI / Deploy`
+
 ## Discussion
 
 ### Comment by danielparks less than a minute later (id: 4427286000):
@@ -51,7 +62,7 @@
 
 > Please add docstrings to each function.
 
-### Inline comment on `calculator.py` line 19 (when commented) (id: PRRT_kwDOSa9ycc6BSisk, resolved, outdated):
+### Inline comment on `calculator.py` line 19 (id: PRRT_kwDOSa9ycc6BSisk, resolved, outdated):
 
 #### danielparks less than a minute later (id: 3223656785):
 
