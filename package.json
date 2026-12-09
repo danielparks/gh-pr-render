@@ -23,6 +23,7 @@
   "scripts": {
     "start": "jiti src/index.ts",
     "build": "tsc",
+    "prepack": "tsc",
     "dev": "tsc --watch",
     "check": "tsc -p tsconfig.check.json",
     "lint": "oxlint && rumdl check .",
@@ -47,8 +48,14 @@
     "typescript": "^6.0.3",
     "vitest": "^4.1.8"
   },
+  "devEngines": {
+    "packageManager": {
+      "name": "pnpm",
+      "version": "12.21.0",
+      "onFail": "download"
+    }
+  },
   "engines": {
     "node": ">=20.18.3"
-  },
-  "prepare": "tsc"
+  }
 }
