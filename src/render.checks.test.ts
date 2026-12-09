@@ -50,6 +50,15 @@ describe("renderChecks", () => {
     );
   });
 
+  it("doesn’t render a completed check without a conclusion as null", () => {
+    const out = renderChecks(
+      { runs: [run({ name: "odd", conclusion: null })] },
+      "abc1234",
+    ).join("\n");
+    expect(out).toContain("- `odd`: **unknown**");
+    expect(out).not.toContain("null");
+  });
+
   it("marks jobs of the current workflow run", () => {
     const out = renderChecks(
       {

@@ -588,7 +588,10 @@ export function renderChecks(checks: ChecksData, headSha: string): string[] {
   lines.push(`Checks on ${head}: ${counts.join(", ")}`, "");
 
   for (const run of [...problems, ...pending]) {
-    const state = run.status === "completed" ? run.conclusion : run.status;
+    // GitHub always sets a conclusion on a completed check run, but the type
+    // allows null, and `**null**` would be misleading.
+    const state =
+      run.status === "completed" ? (run.conclusion ?? "unknown") : run.status;
     const link = run.url === null ? "" : ` ([log](${run.url}))`;
     lines.push(`- ${checkLabel(run)}: **${state}**${link}`);
     for (const step of run.failedSteps ?? []) {

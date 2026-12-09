@@ -265,6 +265,10 @@ export async function fetchChecks(
       runId === undefined ? undefined : workflowRuns.get(Number(runId));
     if (workflowRun && isBaseBranchRun(workflowRun, baseRef)) continue;
 
+    // Checks that aren’t from Actions have no run ID, so they’re keyed by app
+    // instead. An app without a slug falls back to "", so two such apps’ checks
+    // with the same name are treated as retries of each other, and all but the
+    // latest are dropped. That should be vanishingly rare.
     const key = `${runId ?? run.app?.slug ?? ""}/${run.name}`;
     if ((latest.get(key)?.id ?? 0) < run.id) {
       latest.set(key, runId === undefined ? run : { ...run, runId });
