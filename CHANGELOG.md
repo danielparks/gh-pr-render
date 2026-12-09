@@ -4,7 +4,7 @@ All notable changes to this project will be documented in this file.
 
 ## Unreleased
 
-- Added a `## Checks` section listing the status of the PR’s checks on its head commit. Checks are named like GitHub does, e.g. “CI / Checks”. Checks that aren’t passing get a link to the log, and failed GitHub Actions jobs list their failed steps by name; passing and skipped checks are just named, separately. Needs `checks: read` (and `actions: read` for the failed steps and workflow names), and reports it if they’re missing. Omit with `--no-checks`. Jobs from the workflow run `gh-pr-render` is running in are marked “(this workflow run)”. Only checks on the PR are listed, not workflow runs on the base branch after a merge.
+- Added a `## Checks` section listing the status of the PR’s checks. Checks that aren’t passing get a link to the log, and failed GitHub Actions jobs list their failed steps by name. Needs `checks: read` (and `actions: read` for the failed steps and workflow names), and reports it if they’re missing.
 
 ## Release 0.8.0 (2026-11-28)
 
