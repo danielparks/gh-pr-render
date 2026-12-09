@@ -42,8 +42,10 @@ describe("renderChecks", () => {
         "- `test`: **failure** ([log](https://github.com/owner/repo/actions/runs/1/job/test))",
         "  - failed step 4: `Run tests`",
         "- `deploy`: **in_progress** ([log](https://github.com/owner/repo/actions/runs/1/job/deploy))",
-        "- Passing: `lint`",
-        "- Skipped: `build`",
+        "- Passing:",
+        "  - `lint`",
+        "- Skipped:",
+        "  - `build`",
       ].join("\n"),
     );
   });
@@ -68,7 +70,7 @@ describe("renderChecks", () => {
       "- `Claude / Review` (this workflow run): **in_progress**",
     );
     expect(out).toContain(
-      "- Passing: `CI / test`, `Claude / Lint` (this workflow run)",
+      "- Passing:\n  - `CI / test`\n  - `Claude / Lint` (this workflow run)",
     );
   });
 

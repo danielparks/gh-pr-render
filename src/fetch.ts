@@ -164,32 +164,65 @@ async function fetchFailedSteps(
   }
 }
 
+interface WorkflowRun {
+  name: string | undefined;
+  event: string;
+  headBranch: string | null;
+}
+
 /**
- * Get the names of workflows run on a specific sha .
+ * Get the workflow runs on a specific sha, by run ID.
  *
- * Maps the ID of each workflow run on a commit to its workflow’s name, so a job
- * can be named like GitHub does: “CI / Checks”. This needs `actions: read`;
- * without it jobs are just named by their job name.
+ * This gives a job its workflow’s name, so it can be named like GitHub does:
+ * “CI / Checks”, and says what triggered it. This needs `actions: read`;
+ * without it the map is empty.
  */
-async function fetchWorkflowNames(
+async function fetchWorkflowRuns(
   repo: string,
   sha: string,
-): Promise<Map<number, string>> {
-  const names = new Map<number, string>();
+): Promise<Map<number, WorkflowRun>> {
+  const runs = new Map<number, WorkflowRun>();
   try {
     for (let page = 1; ; page++) {
       const response = (await ghApi(
         `repos/${repo}/actions/runs?head_sha=${sha}&per_page=100&page=${page}`,
-      )) as { workflow_runs: { id: number; name?: string | null }[] };
-      for (const { id, name } of response.workflow_runs) {
-        if (name) names.set(id, name);
+      )) as {
+        workflow_runs: {
+          id: number;
+          name?: string | null;
+          event: string;
+          head_branch: string | null;
+        }[];
+      };
+      for (const run of response.workflow_runs) {
+        runs.set(run.id, {
+          name: run.name || undefined,
+          event: run.event,
+          headBranch: run.head_branch,
+        });
       }
       if (response.workflow_runs.length < 100) break;
     }
   } catch (error) {
     if (!(error instanceof GhApiError)) throw error;
   }
-  return names;
+  return runs;
+}
+
+// Events that run on a PR’s own commit even when the run is on the base
+// branch’s name (a fork’s `main`, say).
+const PR_EVENTS = new Set(["pull_request", "pull_request_target"]);
+
+/**
+ * Is this a workflow run that happened because the PR was merged, rather than
+ * as a check on the PR?
+ *
+ * Once a PR is merged (or fast-forwarded or rebased), its head commit is on the
+ * base branch, so pushes, schedules, etc. there run on the same commit and show
+ * up in its check runs.
+ */
+export function isBaseBranchRun(run: WorkflowRun, baseRef: string): boolean {
+  return run.headBranch === baseRef && !PR_EVENTS.has(run.event);
 }
 
 /**
@@ -201,12 +234,13 @@ async function fetchWorkflowNames(
 export async function fetchChecks(
   repo: string,
   sha: string,
+  baseRef: string,
 ): Promise<ChecksData> {
   const raw: RawCheckRun[] = [];
   try {
     for (let page = 1; ; page++) {
       const response = (await ghApi(
-        `repos/${repo}/commits/${sha}/check-runs?per_page=100&page=${page}`,
+        `repos/${repo}/commits/${sha}/check-runs?filter=all&per_page=100&page=${page}`,
       )) as { check_runs: RawCheckRun[] };
       raw.push(...response.check_runs);
       if (response.check_runs.length < 100) break;
@@ -218,17 +252,36 @@ export async function fetchChecks(
     throw error;
   }
 
-  const workflowNames = await fetchWorkflowNames(repo, sha);
+  const workflowRuns = await fetchWorkflowRuns(repo, sha);
+
+  // Every attempt of a job is a separate check run, and the same commit can have
+  // runs that aren’t checks on the PR. Keep the latest attempt (highest ID) of
+  // each job of each workflow run, without those.
+  const latest = new Map<string, RawCheckRun & { runId?: string }>();
+  for (const run of raw) {
+    // An Actions job’s URL is .../actions/runs/<run id>/job/<job id>.
+    const runId = /\/actions\/runs\/(\d+)\//.exec(run.html_url ?? "")?.[1];
+    const workflowRun =
+      runId === undefined ? undefined : workflowRuns.get(Number(runId));
+    if (workflowRun && isBaseBranchRun(workflowRun, baseRef)) continue;
+
+    const key = `${runId ?? run.app?.slug ?? ""}/${run.name}`;
+    if ((latest.get(key)?.id ?? 0) < run.id) {
+      latest.set(key, runId === undefined ? run : { ...run, runId });
+    }
+  }
 
   const runs = await Promise.all(
-    raw.map(async (run): Promise<CheckRun> => {
-      // An Actions job’s URL is .../actions/runs/<run id>/job/<job id>.
-      const runId = /\/actions\/runs\/(\d+)\//.exec(run.html_url ?? "")?.[1];
+    [...latest.values()].map(async (run): Promise<CheckRun> => {
       const workflow =
-        runId === undefined ? undefined : workflowNames.get(Number(runId));
+        run.runId === undefined
+          ? undefined
+          : workflowRuns.get(Number(run.runId))?.name;
       const result: CheckRun = {
-        ...(runId !== undefined &&
-          runId === process.env["GITHUB_RUN_ID"] && { thisRun: true as const }),
+        ...(run.runId !== undefined &&
+          run.runId === process.env["GITHUB_RUN_ID"] && {
+            thisRun: true as const,
+          }),
         id: run.id,
         name: workflow === undefined ? run.name : `${workflow} / ${run.name}`,
         status: run.status,
@@ -678,7 +731,7 @@ export async function fetchPRData(
     pullPromise.then(([pull]) =>
       options.checks === false
         ? undefined
-        : timed(() => fetchChecks(repo, pull.head.sha)),
+        : timed(() => fetchChecks(repo, pull.head.sha, pull.base.ref)),
     ),
     timed(
       () =>

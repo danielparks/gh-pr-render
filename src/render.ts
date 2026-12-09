@@ -595,11 +595,14 @@ export function renderChecks(checks: ChecksData, headSha: string): string[] {
       lines.push(`  - failed step ${step.number}: \`${step.name}\``);
     }
   }
-  if (passing.length > 0) {
-    lines.push(`- Passing: ${passing.map(checkLabel).join(", ")}`);
-  }
-  if (skipped.length > 0) {
-    lines.push(`- Skipped: ${skipped.map(checkLabel).join(", ")}`);
+  for (const [label, group] of [
+    ["Passing", passing],
+    ["Skipped", skipped],
+  ] as const) {
+    if (group.length > 0) {
+      lines.push(`- ${label}:`);
+      for (const run of group) lines.push(`  - ${checkLabel(run)}`);
+    }
   }
   return lines;
 }

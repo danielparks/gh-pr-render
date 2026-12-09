@@ -7,6 +7,7 @@ import {
   fetchReviewThreads,
   fetchSingleThread,
   fetchTopComments,
+  isBaseBranchRun,
 } from "./fetch.js";
 import type { IssueComment, ReactionGroup, ThreadComment } from "./types.js";
 
@@ -433,5 +434,34 @@ describe("describeAccessError", () => {
   it("ignores other errors", () => {
     expect(describeAccessError(new GhApiError("x", 500))).toBeUndefined();
     expect(describeAccessError(new Error("boom"))).toBeUndefined();
+  });
+});
+
+describe("isBaseBranchRun", () => {
+  const run = (event: string, headBranch: string | null) => ({
+    name: "CI",
+    event,
+    headBranch,
+  });
+
+  it("is true for a push to the base branch", () => {
+    expect(isBaseBranchRun(run("push", "main"), "main")).toBe(true);
+    expect(isBaseBranchRun(run("schedule", "main"), "main")).toBe(true);
+  });
+
+  it("is false for runs on the PR’s own branch", () => {
+    expect(isBaseBranchRun(run("push", "feature"), "main")).toBe(false);
+    expect(isBaseBranchRun(run("pull_request", "feature"), "main")).toBe(false);
+  });
+
+  it("is false for pull_request runs, even from a fork’s branch named like the base", () => {
+    expect(isBaseBranchRun(run("pull_request", "main"), "main")).toBe(false);
+    expect(isBaseBranchRun(run("pull_request_target", "main"), "main")).toBe(
+      false,
+    );
+  });
+
+  it("is false when the branch is unknown", () => {
+    expect(isBaseBranchRun(run("push", null), "main")).toBe(false);
   });
 });
