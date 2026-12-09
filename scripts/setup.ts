@@ -25,6 +25,13 @@
  *   - multi-line range with a deleted line in the middle
  *   - ranges that cross from the old side of the diff to the new side
  *   - a deleted line
+ * - checks, from a GitHub Actions workflow committed to main (see
+ *   CI_WORKFLOW), covering:
+ *   - a passing check
+ *   - a failing check, with the step that failed
+ *   - a skipped check (it needs the failing one)
+ *   There is no pending check: the fixture is recorded once the workflow has
+ *   finished, so it would never be pending.
  *
  * A second, draft PR exercises requested reviewers:
  *
@@ -42,13 +49,16 @@
  * with `gh auth token --user`) or set GH_REVIEWER_TOKEN. Without it, that
  * scenario is skipped.
  *
+ * Committing the workflow needs a token with the `workflow` scope (`gh auth
+ * refresh -s workflow`).
+ *
  * Usage: npm run setup -- --owner <owner> [--reviewer <login>]
  */
 
 import { execFileSync } from "child_process";
-import { mkdirSync, rmSync, writeFileSync } from "fs";
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "fs";
 import { tmpdir } from "os";
-import { join } from "path";
+import { dirname, join } from "path";
 import { graphql } from "@octokit/graphql";
 
 // ─── CLI ─────────────────────────────────────────────────────────────────────
@@ -274,6 +284,137 @@ def power(base: float, exponent: int) -> float:
 def modulo(dividend: float, divisor: float) -> float:
     return dividend % divisor
 `;
+
+// ─── Checks ──────────────────────────────────────────────────────────────────
+
+const CI_WORKFLOW_PATH = ".github/workflows/ci.yaml";
+
+// Committed to main, so it runs on every PR event (opened, pushed to, reopened)
+// without being part of the PR’s diff. Three jobs, with three outcomes:
+// `Lint` passes, `Tests` fails at its second step, and `Deploy` is skipped
+// because it needs `Tests`.
+const CI_WORKFLOW = `\
+name: CI
+
+on: pull_request
+
+permissions: {}
+
+jobs:
+  lint:
+    name: Lint
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "No lint problems found."
+
+  tests:
+    name: Tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Set up
+        run: echo "Ready."
+      - name: Run unit tests
+        run: |
+          echo "FAIL: test_divide (deliberate failure for gh-pr-render fixtures)"
+          exit 1
+
+  deploy:
+    name: Deploy
+    needs: tests
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "Never runs, because the tests fail."
+`;
+
+// Commits CI_WORKFLOW to main in the clone at `dir` if it isn’t there already.
+// Returns whether it changed, in which case existing runs are out of date.
+function ensureCIWorkflow(dir: string): boolean {
+  const file = join(dir, CI_WORKFLOW_PATH);
+  if (existsSync(file) && readFileSync(file, "utf8") === CI_WORKFLOW) {
+    log("CI workflow already up to date.");
+    return false;
+  }
+  log("Committing CI workflow to main...");
+  mkdirSync(dirname(file), { recursive: true });
+  writeFileSync(file, CI_WORKFLOW);
+  git(dir, "add", CI_WORKFLOW_PATH);
+  git(dir, "commit", "-m", "Add CI workflow to give PRs some checks");
+  git(dir, "push");
+  return true;
+}
+
+interface WorkflowRun {
+  id: number;
+  status: string;
+  conclusion: string | null;
+}
+
+function workflowRunsFor(sha: string): WorkflowRun[] {
+  return (
+    JSON.parse(
+      run(
+        "gh",
+        "api",
+        `repos/${FULL}/actions/runs?head_sha=${sha}&per_page=100`,
+      ),
+    ) as { workflow_runs: WorkflowRun[] }
+  ).workflow_runs;
+}
+
+// Waits until `done(runs)` is true of the workflow runs on `sha`.
+async function waitForRuns(
+  sha: string,
+  done: (runs: WorkflowRun[]) => boolean,
+): Promise<WorkflowRun[]> {
+  const deadline = Date.now() + 5 * 60 * 1000;
+  while (true) {
+    const runs = workflowRunsFor(sha);
+    if (done(runs)) return runs;
+    if (Date.now() > deadline) die(`Timed out waiting for runs on ${sha}.`);
+    await new Promise((resolve) => setTimeout(resolve, 5000));
+  }
+}
+
+const allCompleted = (runs: WorkflowRun[]): boolean =>
+  runs.length > 0 && runs.every((r) => r.status === "completed");
+
+// Makes sure the PR’s head commit has finished CI runs, and waits for them, so
+// that recording the PR gets the checks. A PR made by this script gets its runs
+// from the pushes. A PR from before the workflow existed (or from before it
+// changed) has none, or out of date ones, so those are deleted and the PR is
+// closed and reopened to run the workflow again; deleting them first avoids
+// recording two copies of each check.
+async function ensureChecks(
+  prNumber: number,
+  workflowChanged: boolean,
+): Promise<void> {
+  const sha = run(
+    "gh",
+    "api",
+    `repos/${FULL}/pulls/${prNumber}`,
+    "--jq",
+    ".head.sha",
+  );
+  log(`Ensuring checks on PR #${prNumber} (${sha.slice(0, 7)})...`);
+
+  const existing = workflowRunsFor(sha);
+  if (existing.length === 0 || workflowChanged) {
+    for (const old of await waitForRuns(sha, (runs) =>
+      runs.every((r) => r.status === "completed"),
+    )) {
+      gh("DELETE", `repos/${FULL}/actions/runs/${old.id}`, {});
+      log(`  Deleted out of date run ${old.id}.`);
+    }
+    ghPatch(`repos/${FULL}/pulls/${prNumber}`, { state: "closed" });
+    ghPatch(`repos/${FULL}/pulls/${prNumber}`, { state: "open" });
+    log("  Reopened the PR to run the workflow.");
+  }
+
+  const runs = await waitForRuns(sha, allCompleted);
+  log(
+    `  Runs finished: ${runs.map((r) => r.conclusion ?? r.status).join(", ")}.`,
+  );
+}
 
 // ─── Reactions ───────────────────────────────────────────────────────────────
 
@@ -849,6 +990,9 @@ try {
     git(tmpDir, "push");
   }
 
+  // Before creating the PR, so that its pushes run the workflow.
+  const workflowChanged = ensureCIWorkflow(tmpDir);
+
   const PR_TITLE = "Add type hints and arithmetic operations";
   const existing = JSON.parse(
     run(
@@ -981,6 +1125,7 @@ try {
   addHunkScenarioThreads(prNumber);
   await addConversationScenario(prNumber);
   await addScenarioReactions(prNumber);
+  await ensureChecks(prNumber, workflowChanged);
 } finally {
   rmSync(tmpDir, { recursive: true, force: true });
 }
