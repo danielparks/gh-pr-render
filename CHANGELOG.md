@@ -4,7 +4,7 @@ All notable changes to this project will be documented in this file.
 
 ## Unreleased
 
-- Added a `## Checks` section listing the status of the PR’s checks. Checks that aren’t passing get a link to the log, and failed GitHub Actions jobs list their failed steps by name. Needs `checks: read` (and `actions: read` for the failed steps and workflow names), and reports it if they’re missing.
+- Added a `## Checks` section listing the status of the PR’s checks. Checks that aren’t passing get a link to the log, and failed GitHub Actions jobs list their failed steps by name.
 - Documented the GitHub Actions permissions needed to run `gh-pr-render` in a workflow.
 - Updated the minimum Node version to 22.12.0.
 

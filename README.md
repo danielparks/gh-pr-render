@@ -68,7 +68,7 @@ Fetch and display every top-level comment and overall review on a PR, in order a
 ```yaml
 permissions:
   pull-requests: read # gh-pr-render: basic PR discussion and data
-  actions: read # gh-pr-render: get workflow names and failed steps
+  actions: read # gh-pr-render: PR workflow names and failed steps
   checks: read # gh-pr-render: PR check runs
 
 steps:
@@ -78,7 +78,11 @@ steps:
       PR_NUMBER: ${{ github.event.pull_request.number }}
 ```
 
-Only `pull-requests: read` is required. Without `checks` and `actions`, `## Checks` says the checks could not be fetched, or leaves out workflow names and failed steps. Use `--no-checks` to omit the section entirely. `contents` and `issues` aren’t needed.
+Only `pull-requests: read` is required.
+
+Without `checks: read`, the `## Checks` section will only contain a note that the checks could not be fetched. Without `actions: read`, the section shows the check data, but leaves out workflow names and failed steps. Use `--no-checks` to omit the section entirely.
+
+`contents` and `issues` aren’t needed.
 
 ## Example output
 
