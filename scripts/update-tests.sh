@@ -7,7 +7,7 @@
 set -e
 
 pnpm install --frozen-lockfile
-pnpm setup -- --owner danielparks-test
+pnpm run setup --owner danielparks-test
 pnpm record danielparks-test/gh-pr-render-fixtures 1
 pnpm record danielparks-test/gh-pr-render-fixtures 2
 pnpm record danielparks/htmlize 66
