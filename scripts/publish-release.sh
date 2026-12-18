@@ -95,7 +95,7 @@ fi
 ${EDITOR:-vim} "$changelog"
 
 pnpm login
-pnpm publish
+pnpm publish --no-git-checks
 
 git restore README.md
 
